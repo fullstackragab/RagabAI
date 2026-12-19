@@ -770,9 +770,21 @@ if __name__ == "__main__":
         # the recommended target for smoke-testing your bot.
         # https://www.metaculus.com/tournament/bot-testing-area/
         template_bot.skip_previously_forecasted_questions = False
+        # A smoke test is intentionally limited to one simple question.
+        # The free router shares a daily request quota across all models;
+        # the full testing tournament can consume it in one run.
+        test_questions = client.get_all_open_questions_from_tournament(
+            "bot-testing-area"
+        )
+        binary_questions = [
+            question for question in test_questions
+            if isinstance(question, BinaryQuestion)
+        ]
+        if not binary_questions:
+            raise SystemExit("No open binary question available for the dry run.")
         forecast_reports = asyncio.run(
-            template_bot.forecast_on_tournament(
-                "bot-testing-area", return_exceptions=True
+            template_bot.forecast_questions(
+                binary_questions[:1], return_exceptions=True
             )
         )
 
