@@ -49,10 +49,10 @@ Updates pending for Spring season:
 
 ######################### CONSTANTS #########################
 # Constants
-SUBMIT_PREDICTION = True  # set to True to publish your predictions to Metaculus
-USE_EXAMPLE_QUESTIONS = False  # set to True to forecast on the bot-testing-area tournament
+SUBMIT_PREDICTION = False  # publishing disabled for RagabAI dry runs
+USE_EXAMPLE_QUESTIONS = True  # set to True to forecast on the bot-testing-area tournament
 NUM_RUNS_PER_QUESTION = (
-    5  # The median forecast is taken between NUM_RUNS_PER_QUESTION runs
+    1  # The median forecast is taken between NUM_RUNS_PER_QUESTION runs
 )
 SKIP_PREVIOUSLY_FORECASTED_QUESTIONS = True
 
@@ -1622,6 +1622,8 @@ def _print_no_framework_summary_banner(
 
 ######################## FINAL RUN #########################
 if __name__ == "__main__":
+    # The legacy example still contains paid-provider integrations. Do not run it.
+    raise SystemExit("Legacy runner disabled: use main.py --mode test_questions for free-only dry runs.")
     check_environment(strict=True)
 
     active_tournament_id = BOT_TESTING_AREA_ID if USE_EXAMPLE_QUESTIONS else TOURNAMENT_ID
