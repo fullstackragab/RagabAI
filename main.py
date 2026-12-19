@@ -20,6 +20,7 @@ from forecasting_tools import (
     AskNewsSearcher,
     BinaryQuestion,
     ForecastBot,
+    ForecastReport,
     GeneralLlm,
     MetaculusClient,
     MetaculusQuestion,
@@ -126,6 +127,15 @@ class FallTemplateBot2026(ForecastBot):
     )
     _concurrency_limiter = asyncio.Semaphore(_max_concurrent_questions)
     _structure_output_validation_samples = 2
+
+    @classmethod
+    def _llm_config_defaults(cls) -> dict[str, str | GeneralLlm | None]:
+        # Override upstream paid defaults even if a caller omits an llm role.
+        return {
+            role: GeneralLlm(model="openrouter/openrouter/free", temperature=0.3,
+                             timeout=90, allowed_tries=1)
+            for role in ("default", "summarizer", "parser")
+        } | {"researcher": "no_research"}
 
     ##################################### RESEARCH #####################################
 
@@ -697,8 +707,8 @@ if __name__ == "__main__":
         "--mode",
         type=str,
         choices=["tournament", "metaculus_cup", "test_questions"],
-        default="tournament",
-        help="What to forecast on (default: tournament)",
+        default="test_questions",
+        help="What to forecast on (default: test_questions)",
     )
     args = parser.parse_args()
     run_mode: Literal["tournament", "metaculus_cup", "test_questions"] = args.mode
@@ -707,9 +717,7 @@ if __name__ == "__main__":
     publish_to_metaculus = False
     print_startup_banner(run_mode, will_publish=publish_to_metaculus)
 
-    # Configure the bot. The `llms=` block below is commented out to use
-    # whichever default models forecasting-tools picks based on your env vars;
-    # uncomment and edit to pin specific models.
+    # All model roles use the explicitly free router; research is disabled.
     template_bot = FallTemplateBot2026(
         research_reports_per_question=1,
         predictions_per_research_report=1,
@@ -718,12 +726,7 @@ if __name__ == "__main__":
         folder_to_save_reports_to=None,
         skip_previously_forecasted_questions=True,
         extra_metadata_in_explanation=True,
-        llms={
-            "default": GeneralLlm(model="openrouter/openrouter/free", temperature=0.3, timeout=90, allowed_tries=1),
-            "summarizer": "openrouter/openrouter/free",
-            "researcher": "no_research",
-            "parser": "openrouter/openrouter/free",
-        },
+        llms=FallTemplateBot2026._llm_config_defaults(),
     )
 
     # Per-mode tournament URL shown in the summary banner footer. These
@@ -779,3 +782,10 @@ if __name__ == "__main__":
         will_publish=publish_to_metaculus,
         tournament_url=TOURNAMENT_URLS.get(run_mode),
     )
+    # A green smoke test must mean at least one real report and no errors.
+    if run_mode == "test_questions":
+        if not forecast_reports or any(
+            not isinstance(report, ForecastReport) or report.errors
+            for report in forecast_reports
+        ):
+            raise SystemExit("Dry run failed or produced no valid forecasts.")
