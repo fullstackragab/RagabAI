@@ -3,6 +3,9 @@ name: Test Bot
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # Add concurrency group to prevent parallel runs
 concurrency:
   group: ${{ github.workflow }}
