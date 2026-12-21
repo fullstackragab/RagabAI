@@ -2,6 +2,9 @@ name: Review recent forecasts
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
     inputs:
       days:
         description: "How many days back to look for resolved questions"
